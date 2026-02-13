@@ -27,7 +27,7 @@ A full-stack web scraping platform that enables users to configure scrape jobs w
 | Template model | ✅ Complete | Stores selectors, site_type |
 | ScrapeJob model | ✅ Complete | Status, URL, records count |
 | Record model | ✅ Complete | JSON data storage |
-| API routes | ✅ Basic | CRUD endpoints exist |
+| API routes | ⚠️ Basic | CRUD endpoints exist (incomplete) |
 | Scraping engine | ⚠️ Basic | cloudscraper + BeautifulSoup |
 
 ### ✅ Frontend
@@ -53,7 +53,7 @@ A full-stack web scraping platform that enables users to configure scrape jobs w
 
 ## Missing / Incomplete Features
 
-### Critical Gaps
+### Critical Gaps (Phase 1-2)
 
 | # | Feature | Priority | Description |
 |---|---------|----------|-------------|
@@ -64,68 +64,126 @@ A full-stack web scraping platform that enables users to configure scrape jobs w
 | 5 | Error Display | **HIGH** | Job failures show no details |
 | 6 | CSV Export | **HIGH** | Cannot export scraped data |
 | 7 | Proper Selectors Input | **HIGH** | No UI to input CSS selectors |
+| 8 | Job Execution Pipeline | **HIGH** | No connection between job → queue → worker → DB |
+| 9 | Retry Failed Jobs | MEDIUM | No retry mechanism |
+| 10 | Cancel Jobs | MEDIUM | No cancellation support |
 
-### Important Features
-
-| # | Feature | Priority | Description |
-|---|---------|----------|-------------|
-| 8 | Batch URL Input | MEDIUM | Scrape multiple URLs at once |
-| 9 | Job Retry | MEDIUM | Retry failed jobs |
-| 10 | Job Logs | MEDIUM | Detailed execution logs |
-| 11 | Template Library | MEDIUM | Pre-built templates for common sites |
-| 12 | Data Preview Table | MEDIUM | View records in table format |
-| 13 | Search/Filter | LOW | Filter records |
-
-### Advanced Features (Phase 2+)
+### Important Features (Phase 3)
 
 | # | Feature | Priority | Description |
 |---|---------|----------|-------------|
-| 14 | Scheduler | LOW | Cron-based recurring jobs |
-| 15 | Playwright | LOW | Browser automation for JS sites |
-| 16 | Proxy Support | LOW | Rotate proxies |
-| 17 | Alerts | LOW | Email notifications |
+| 11 | Batch URL Input | MEDIUM | Scrape multiple URLs at once |
+| 12 | Job Logs | MEDIUM | Detailed execution logs |
+| 13 | Template Library | MEDIUM | Pre-built templates for common sites |
+| 14 | Data Preview Table | MEDIUM | View records in table format |
+| 15 | Search/Filter Records | LOW | Filter scraped data |
+
+### Advanced Features (Phase 4+)
+
+| # | Feature | Priority | Description |
+|---|---------|----------|-------------|
+| 16 | Scheduler | LOW | Cron-based recurring jobs |
+| 17 | Playwright | LOW | Browser automation for JS sites |
+| 18 | Proxy Support | LOW | Rotate proxies |
+| 19 | Multi-User | LOW | Access control |
+| 20 | Rate Limiting | LOW | Throttle requests |
 
 ---
 
 ## Implementation Plan
 
-### Phase 1: Core Functionality (Week 1)
+### Phase 1: Core Execution Pipeline (Week 1)
+**Goal:** Wire job → worker → scraper → DB
 
-**Goal:** Make jobs actually work with proper configuration
+- [ ] 1.1 Create job config schema (URL, selectors, pagination, headers)
+- [ ] 1.2 Add Celery task queue with Redis
+- [ ] 1.3 Create async worker that:
+  - Consumes job from queue
+  - Executes scraper
+  - Persists results to DB
+  - Updates job status
+- [ ] 1.4 Add job status state machine
+- [ ] 1.5 Wire frontend "Run" button to execute job
 
-- [ ] 1.1 Add template selector dropdown to job creation
-- [ ] 1.2 Implement edit job functionality
-- [ ] 1.3 Implement delete job functionality  
-- [ ] 1.4 Show detailed error messages when jobs fail
-- [ ] 1.5 Improve selector input UI (JSON editor or form fields)
-- [ ] 1.6 Connect job to use template selectors
+### Phase 2: Job Management (Week 2)
+**Goal:** Full CRUD on jobs
 
-### Phase 2: Data Export (Week 2)
+- [ ] 2.1 Add edit job modal (modify URL, config)
+- [ ] 2.2 Implement delete job with confirmation
+- [ ] 2.3 Add retry failed job functionality
+- [ ] 2.4 Add cancel running job
+- [ ] 2.5 Add duplicate job button
+- [ ] 2.6 Display detailed error messages
 
+### Phase 3: Data Export (Week 3)
 **Goal:** Get data out in usable formats
 
-- [ ] 2.1 Add CSV export button
-- [ ] 2.2 Add JSON export
-- [ ] 2.3 Improve records table view
-- [ ] 2.4 Add column selection for export
+- [ ] 3.1 Add CSV export button
+- [ ] 3.2 Add JSON export
+- [ ] 3.3 Improve records table view
+- [ ] 3.4 Add column selection for export
+- [ ] 3.5 Add search/filter for records
 
-### Phase 3: Template System (Week 3)
-
+### Phase 4: Template System (Week 4)
 **Goal:** Reusable, shareable configurations
 
-- [ ] 3.1 Create pre-built template library
+- [ ] 4.1 Create pre-built template library:
   - Generic e-commerce
   - Google Maps
   - Business directory
-- [ ] 3.2 Visual selector helper (input URL, get suggested selectors)
-- [ ] 3.3 Import/Export templates
+- [ ] 4.2 Visual selector helper
+- [ ] 4.3 Import/Export templates
+- [ ] 4.4 Template versioning
 
-### Phase 4: Advanced (Week 4+)
+### Phase 5: Advanced Features (Week 5+)
+**Goal:** Production-ready features
 
-- [ ] 4.1 Job scheduler
-- [ ] 4.2 Playwright integration
-- [ ] 4.3 Proxy rotation
-- [ ] 4.4 Rate limiting
+- [ ] 5.1 Job scheduler (cron)
+- [ ] 5.2 Playwright integration
+- [ ] 5.3 Proxy rotation
+- [ ] 5.4 Rate limiting
+- [ ] 5.5 Multi-user support
+- [ ] 5.6 Access control
+
+---
+
+## Technical Components Required
+
+### Current Architecture Gap
+
+```
+User → Dashboard → API → [MISSING: Queue → Worker → Scraper → DB]
+```
+
+### Required Components
+
+1. **Task Queue (Celery + Redis)**
+   - Job serialization
+   - Worker consumption
+   - Retry policies
+   - Dead letter queue
+
+2. **Scraper Service Layer**
+   ```python
+   class ScraperService:
+       def execute(job_config) -> List[Record]:
+           # 1. Fetch page (static/dynamic)
+           # 2. Parse with selectors
+           # 3. Validate data
+           # 4. Deduplicate
+           # 5. Store in DB
+   ```
+
+3. **Crawl Strategy Abstraction**
+   - Single page scraping
+   - Pagination (offset, cursor, page number)
+   - List → detail pattern
+   - Category traversal
+
+4. **Selector Testing Tool**
+   - Input URL → render → preview
+   - Highlight selected elements
+   - Validate before saving
 
 ---
 
@@ -136,12 +194,14 @@ A full-stack web scraping platform that enables users to configure scrape jobs w
 3. **Sync scraping blocks API** - Should use Celery/background tasks
 4. **No pagination** - Records not paginated
 5. **Limited error handling** - Generic exceptions only
+6. **No job logs table** - Cannot debug failures
+7. **No state persistence** - Long crawls not resumable
 
 ---
 
 ## Dependencies
 
-### Production
+### Current (Installed)
 - fastapi
 - uvicorn
 - sqlalchemy
@@ -151,11 +211,12 @@ A full-stack web scraping platform that enables users to configure scrape jobs w
 - recharts
 - tailwindcss
 
-### Recommended Additions
+### Required for Full Functionality
 - celery (background tasks)
+- redis (task queue)
 - playwright (browser automation)
 - psycopg2 (PostgreSQL)
-- redis (task queue)
+- python-json-logger (structured logs)
 
 ---
 
@@ -166,15 +227,29 @@ A full-stack web scraping platform that enables users to configure scrape jobs w
 - [ ] Can export data to CSV
 - [ ] Can view/edit/delete jobs
 - [ ] Templates are reusable
+- [ ] Job execution doesn't block API
+
+---
+
+## Project Files Reference
+
+| File | Description |
+|------|-------------|
+| `README.md` | Project overview and setup |
+| `PROJECT_PLAN.md` | This file - implementation roadmap |
+| `knowledge-base/Plan_01.md` | Original architecture design |
+| `knowledge-base/scraping-technicalities.md` | Technical deep-dive on scraping |
+| `knowledge-base/additional-suggestion-&-info.md` | Gaps and improvement suggestions |
 
 ---
 
 ## Next Steps
 
 **Immediate Priority:**
-1. Fix job creation to include template/selectors
-2. Add edit/delete functionality
-3. Add CSV export
+1. Add Celery + Redis for async job execution
+2. Wire job → scraper → DB pipeline
+3. Add edit/delete functionality
+4. Add CSV export
 
 **User Action Required:**
 - Define first use case (which sites to scrape)
@@ -183,4 +258,4 @@ A full-stack web scraping platform that enables users to configure scrape jobs w
 ---
 
 *Last Updated: 2026-02-12*
-*Status: Waiting for user feedback on priorities*
+*Status: Planning complete, implementation pending*
