@@ -120,6 +120,21 @@ export default function Dashboard() {
     setLoading(false);
   }
 
+  async function downloadCsv(jobId: number) {
+    try {
+      const data = await API.exportCsv(jobId);
+      const blob = new Blob([data.csv], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = data.filename;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Failed to export CSV:", error);
+    }
+  }
+
   const pieData = analytics ? [
     { name: "Completed", value: analytics.completed_jobs },
     { name: "Failed", value: analytics.failed_jobs },
@@ -359,22 +374,6 @@ export default function Dashboard() {
               </table>
             </div>
 
-            async function downloadCsv(jobId: number) {
-    try {
-      const data = await API.exportCsv(jobId);
-            const blob = new Blob([data.csv], {type: 'text/csv' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = data.filename;
-            a.click();
-            window.URL.revokeObjectURL(url);
-    } catch (error) {
-              console.error("Failed to export CSV:", error);
-    }
-  }
-
-            // ... inside Records view ...
             {selectedJob && records.length > 0 && (
               <div className="bg-white p-6 rounded-xl shadow-sm border">
                 <div className="flex justify-between items-center mb-4">
