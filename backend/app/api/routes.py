@@ -64,6 +64,30 @@ def get_template(template_id: int, db: Session = Depends(get_db)):
     return template
 
 
+@router.put("/templates/{template_id}", response_model=schemas.TemplateResponse)
+def update_template(template_id: int, template_update: schemas.TemplateUpdate, db: Session = Depends(get_db)):
+    template = db.query(models.Template).filter(models.Template.id == template_id).first()
+    if not template:
+        raise HTTPException(status_code=404, detail="Template not found")
+    
+    if template_update.name is not None:
+        template.name = template_update.name
+    if template_update.project_id is not None:
+        template.project_id = template_update.project_id
+    if template_update.url_pattern is not None:
+        template.url_pattern = template_update.url_pattern
+    if template_update.base_url is not None:
+        template.base_url = template_update.base_url
+    if template_update.selectors is not None:
+        template.selectors = template_update.selectors
+    if template_update.site_type is not None:
+        template.site_type = template_update.site_type
+    if template_update.scraping_method is not None:
+        template.scraping_method = template_update.scraping_method
+    
+    db.commit()
+    db.refresh(template)
+    return template
 @router.delete("/templates/{template_id}")
 def delete_template(template_id: int, db: Session = Depends(get_db)):
     template = db.query(models.Template).filter(models.Template.id == template_id).first()
@@ -152,6 +176,9 @@ def run_job(job_id: int, db: Session = Depends(get_db)):
     
     except Exception as e:
         error_msg = str(e)
+        import traceback
+        traceback.print_exc()
+        print(f"DEBUG: Job failed with error: {error_msg}")
         job.status = models.JobStatus.FAILED
         job.error_message = error_msg
         job.completed_at = datetime.utcnow()

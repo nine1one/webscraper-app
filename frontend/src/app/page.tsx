@@ -2,12 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { API } from "@/lib/api";
-import { Analytics, ScrapeJob, Record, Template } from "@/types";
-import { 
-  PieChart, Pie, Cell, ResponsiveContainer 
+import { Analytics, ScrapeJob, Record as ScrapeRecord, Template } from "@/types";
+import {
+  PieChart, Pie, Cell, ResponsiveContainer
 } from "recharts";
-import { 
-  Activity, Database, FileText, Plus, Play, Trash2, 
+import {
+  Activity, Database, FileText, Plus, Play, Trash2,
   LayoutTemplate, RefreshCw, X, Download, Edit2, StopCircle
 } from "lucide-react";
 
@@ -26,11 +26,11 @@ export default function Dashboard() {
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [jobs, setJobs] = useState<ScrapeJob[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
-  const [records, setRecords] = useState<Record[]>([]);
+  const [records, setRecords] = useState<ScrapeRecord[]>([]);
   const [selectedJob, setSelectedJob] = useState<ScrapeJob | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
+
   // Job form state
   const [showNewJob, setShowNewJob] = useState(false);
   const [editingJob, setEditingJob] = useState<ScrapeJob | null>(null);
@@ -38,9 +38,11 @@ export default function Dashboard() {
   const [jobUrl, setJobUrl] = useState("");
   const [jobTemplateId, setJobTemplateId] = useState<number | undefined>(undefined);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-  
+
   // Template form state
   const [showNewTemplate, setShowNewTemplate] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
+  const [confirmDeleteTemplate, setConfirmDeleteTemplate] = useState<number | null>(null);
   const [newTemplate, setNewTemplate] = useState({
     name: "",
     base_url: "",
@@ -204,23 +206,60 @@ export default function Dashboard() {
   }
 
   // Template functions
+  function resetTemplateForm() {
+    setNewTemplate({ name: "", base_url: "", site_type: "generic", scraping_method: "cloudscraper", selectors: "{}" });
+    setEditingTemplate(null);
+    setShowNewTemplate(false);
+  }
+
+  function openEditTemplate(template: Template) {
+    setEditingTemplate(template);
+    setNewTemplate({
+      name: template.name,
+      base_url: template.base_url,
+      site_type: template.site_type || "generic",
+      scraping_method: template.scraping_method || "cloudscraper",
+      selectors: JSON.stringify(template.selectors, null, 2),
+    });
+    setShowNewTemplate(true);
+  }
+
   async function createTemplate() {
     if (!newTemplate.name || !newTemplate.base_url) return;
     setLoading(true);
     setError(null);
     try {
-      await API.createTemplate({
+      const templateData = {
         name: newTemplate.name,
         base_url: newTemplate.base_url,
         site_type: newTemplate.site_type,
         scraping_method: newTemplate.scraping_method,
         selectors: JSON.parse(newTemplate.selectors),
-      });
-      setNewTemplate({ name: "", base_url: "", site_type: "generic", scraping_method: "cloudscraper", selectors: "{}" });
-      setShowNewTemplate(false);
+      };
+
+      if (editingTemplate) {
+        await API.updateTemplate(editingTemplate.id, templateData);
+      } else {
+        await API.createTemplate(templateData);
+      }
+
+      resetTemplateForm();
       await loadData();
     } catch (err: any) {
-      setError(err.message || "Failed to create template. Check JSON format.");
+      setError(err.message || "Failed to save template. Check JSON format.");
+    }
+    setLoading(false);
+  }
+
+  async function deleteTemplate(templateId: number) {
+    setLoading(true);
+    setError(null);
+    try {
+      await API.deleteTemplate(templateId);
+      setConfirmDeleteTemplate(null);
+      await loadData();
+    } catch (err: any) {
+      setError(err.message || "Failed to delete template");
     }
     setLoading(false);
   }
@@ -479,14 +518,14 @@ export default function Dashboard() {
           <div className="space-y-6">
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-semibold">Templates</h2>
-              <button onClick={() => setShowNewTemplate(true)} className="px-4 py-2 bg-blue-600 text-white rounded-lg flex items-center gap-2 hover:bg-blue-700">
+              <button onClick={() => { resetTemplateForm(); setShowNewTemplate(true); }} className="px-4 py-2 bg-blue-600 text-white rounded-lg flex items-center gap-2 hover:bg-blue-700">
                 <Plus className="w-4 h-4" /> New Template
               </button>
             </div>
 
             {showNewTemplate && (
               <div className="bg-white p-6 rounded-xl shadow-sm border">
-                <h3 className="text-lg font-semibold mb-4">Create Template</h3>
+                <h3 className="text-lg font-semibold mb-4">{editingTemplate ? "Edit Template" : "Create Template"}</h3>
                 <div className="grid grid-cols-2 gap-4 mb-4">
                   <input type="text" value={newTemplate.name} onChange={(e) => setNewTemplate({ ...newTemplate, name: e.target.value })} placeholder="Template Name" className="px-4 py-2 border rounded-lg" />
                   <input type="text" value={newTemplate.base_url} onChange={(e) => setNewTemplate({ ...newTemplate, base_url: e.target.value })} placeholder="Base URL (e.g., https://costco.ca)" className="px-4 py-2 border rounded-lg" />
@@ -504,8 +543,10 @@ export default function Dashboard() {
                   <textarea value={newTemplate.selectors} onChange={(e) => setNewTemplate({ ...newTemplate, selectors: e.target.value })} placeholder='{"field": "selector"}' className="px-4 py-2 border rounded-lg col-span-2 font-mono text-sm" rows={5} />
                 </div>
                 <div className="flex gap-3">
-                  <button onClick={createTemplate} disabled={loading || !newTemplate.name || !newTemplate.base_url} className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50">Create</button>
-                  <button onClick={() => setShowNewTemplate(false)} className="px-6 py-2 border rounded-lg hover:bg-gray-50">Cancel</button>
+                  <button onClick={createTemplate} disabled={loading || !newTemplate.name || !newTemplate.base_url} className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50">
+                    {editingTemplate ? "Save Changes" : "Create"}
+                  </button>
+                  <button onClick={resetTemplateForm} className="px-6 py-2 border rounded-lg hover:bg-gray-50">Cancel</button>
                 </div>
               </div>
             )}
@@ -521,13 +562,35 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <p className="text-sm text-gray-500 truncate mb-2">{template.base_url}</p>
-                  <pre className="text-xs bg-gray-50 p-2 rounded overflow-x-auto max-h-32">
+                  <pre className="text-xs bg-gray-50 p-2 rounded overflow-x-auto max-h-32 mb-3">
                     {JSON.stringify(template.selectors, null, 2)}
                   </pre>
+                  <div className="flex gap-2 justify-end">
+                    <button onClick={() => openEditTemplate(template)} className="p-1.5 text-gray-600 hover:bg-gray-100 rounded" title="Edit Template">
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                    <button onClick={() => setConfirmDeleteTemplate(template.id)} className="p-1.5 text-red-600 hover:bg-red-50 rounded" title="Delete Template">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
               {templates.length === 0 && <p className="text-gray-500 col-span-3 text-center py-8">No templates yet. Create one to get started.</p>}
             </div>
+
+            {/* Template Delete Confirmation Modal */}
+            {confirmDeleteTemplate && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                <div className="bg-white rounded-xl p-6 w-full max-w-md">
+                  <h3 className="text-lg font-semibold mb-2">Confirm Delete</h3>
+                  <p className="text-gray-600 mb-6">Are you sure you want to delete this template? Any jobs using it might be affected.</p>
+                  <div className="flex gap-3">
+                    <button onClick={() => deleteTemplate(confirmDeleteTemplate)} disabled={loading} className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50">Delete</button>
+                    <button onClick={() => setConfirmDeleteTemplate(null)} className="px-4 py-2 border rounded-lg hover:bg-gray-50">Cancel</button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>

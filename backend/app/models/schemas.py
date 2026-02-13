@@ -46,6 +46,16 @@ class TemplateCreate(TemplateBase):
     project_id: Optional[int] = None
 
 
+class TemplateUpdate(BaseModel):
+    name: Optional[str] = None
+    project_id: Optional[int] = None
+    base_url: Optional[str] = None
+    url_pattern: Optional[str] = None
+    selectors: Optional[Dict[str, str]] = None
+    site_type: Optional[str] = None
+    scraping_method: Optional[str] = None
+
+
 class TemplateResponse(TemplateBase):
     id: int
     project_id: Optional[int]
