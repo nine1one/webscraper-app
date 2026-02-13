@@ -6,6 +6,9 @@ from app.core.database import get_db
 from app.models import models, schemas
 from app.scraper.engine import ScraperEngine
 from datetime import datetime
+import logging
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -160,8 +163,10 @@ def run_job(job_id: int, db: Session = Depends(get_db)):
                 "content": "body",
             }
         
+        logger.info(f"Starting scrape job {job.id} with method {scraping_method}")
         scraper = ScraperEngine(method=scraping_method)
         results = scraper.scrape(job.url, selectors)
+        logger.info(f"Scrape completed with {len(results)} results")
         
         for data in results:
             record = models.Record(job_id=job.id, data=data)
@@ -179,6 +184,7 @@ def run_job(job_id: int, db: Session = Depends(get_db)):
         import traceback
         traceback.print_exc()
         print(f"DEBUG: Job failed with error: {error_msg}")
+        logger.error(f"Job {job.id} failed: {error_msg}")
         job.status = models.JobStatus.FAILED
         job.error_message = error_msg
         job.completed_at = datetime.utcnow()
@@ -212,6 +218,9 @@ def delete_job(job_id: int, db: Session = Depends(get_db)):
     job = db.query(models.ScrapeJob).filter(models.ScrapeJob.id == job_id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
+    
+    # If job is running, we should try to stop it first or at least mark it
+    # For now, we'll just delete it from DB as requested
     db.delete(job)
     db.commit()
     return {"message": "Job deleted"}
