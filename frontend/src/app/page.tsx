@@ -45,6 +45,7 @@ export default function Dashboard() {
     name: "",
     base_url: "",
     site_type: "generic",
+    scraping_method: "cloudscraper",
     selectors: "{\n  \"_container\": \".product-item\",\n  \"name\": \".product-title\",\n  \"price\": \".price\"\n}",
   });
 
@@ -212,9 +213,10 @@ export default function Dashboard() {
         name: newTemplate.name,
         base_url: newTemplate.base_url,
         site_type: newTemplate.site_type,
+        scraping_method: newTemplate.scraping_method,
         selectors: JSON.parse(newTemplate.selectors),
       });
-      setNewTemplate({ name: "", base_url: "", site_type: "generic", selectors: "{}" });
+      setNewTemplate({ name: "", base_url: "", site_type: "generic", scraping_method: "cloudscraper", selectors: "{}" });
       setShowNewTemplate(false);
       await loadData();
     } catch (err: any) {
@@ -494,6 +496,11 @@ export default function Dashboard() {
                     <option value="directory">Business Directory</option>
                     <option value="maps">Google Maps</option>
                   </select>
+                  <select value={newTemplate.scraping_method} onChange={(e) => setNewTemplate({ ...newTemplate, scraping_method: e.target.value })} className="px-4 py-2 border rounded-lg">
+                    <option value="cloudscraper">Cloudscraper (Default)</option>
+                    <option value="playwright">Playwright (JS Rendering)</option>
+                    <option value="requests">Plain Requests</option>
+                  </select>
                   <textarea value={newTemplate.selectors} onChange={(e) => setNewTemplate({ ...newTemplate, selectors: e.target.value })} placeholder='{"field": "selector"}' className="px-4 py-2 border rounded-lg col-span-2 font-mono text-sm" rows={5} />
                 </div>
                 <div className="flex gap-3">
@@ -508,7 +515,10 @@ export default function Dashboard() {
                 <div key={template.id} className="bg-white p-5 rounded-xl shadow-sm border">
                   <div className="flex items-start justify-between mb-2">
                     <h3 className="font-semibold">{template.name}</h3>
-                    <span className="text-xs bg-gray-100 px-2 py-1 rounded">{template.site_type}</span>
+                    <div className="flex gap-1">
+                      <span className="text-xs bg-gray-100 px-2 py-1 rounded">{template.site_type}</span>
+                      <span className="text-xs bg-blue-100 px-2 py-1 rounded text-blue-700">{template.scraping_method}</span>
+                    </div>
                   </div>
                   <p className="text-sm text-gray-500 truncate mb-2">{template.base_url}</p>
                   <pre className="text-xs bg-gray-50 p-2 rounded overflow-x-auto max-h-32">

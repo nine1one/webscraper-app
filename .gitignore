@@ -25,6 +25,7 @@ venv/
 pip-wheel-metadata/
 *.egg-info/
 .venv/
+.conda/
 env/
 ENV/
 

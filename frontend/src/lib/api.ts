@@ -25,6 +25,7 @@ export const API = {
     base_url: string;
     selectors: Record<string, string>;
     site_type?: string;
+    scraping_method?: string;
   }) {
     const res = await fetch(`${API_URL}/api/templates`, {
       method: 'POST',
