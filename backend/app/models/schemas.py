@@ -9,6 +9,7 @@ class JobStatusEnum(str, Enum):
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
+    CANCELLED = "cancelled"
 
 
 class ProjectBase(BaseModel):
@@ -71,6 +72,12 @@ class ScrapeJobBase(BaseModel):
 
 
 class ScrapeJobCreate(ScrapeJobBase):
+    template_id: Optional[int] = None
+    project_id: Optional[int] = None
+
+
+class ScrapeJobUpdate(BaseModel):
+    url: Optional[str] = None
     template_id: Optional[int] = None
     project_id: Optional[int] = None
 

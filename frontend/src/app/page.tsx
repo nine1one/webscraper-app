@@ -3,13 +3,13 @@
 import { useState, useEffect } from "react";
 import { API } from "@/lib/api";
 import { Analytics, ScrapeJob, Record, Template } from "@/types";
-import { 
+import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell 
+  PieChart, Pie, Cell
 } from "recharts";
-import { 
-  Activity, Database, FileText, Plus, Play, Trash2, 
-  LayoutTemplate, Settings, RefreshCw 
+import {
+  Activity, Database, FileText, Plus, Play, Trash2,
+  LayoutTemplate, Settings, RefreshCw
 } from "lucide-react";
 
 const COLORS = ["#10b981", "#ef4444", "#f59e0b", "#6366f1"];
@@ -25,6 +25,7 @@ export default function Dashboard() {
   const [showNewJob, setShowNewJob] = useState(false);
   const [showNewTemplate, setShowNewTemplate] = useState(false);
   const [newUrl, setNewUrl] = useState("");
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
   const [newTemplate, setNewTemplate] = useState({
     name: "",
     base_url: "",
@@ -55,8 +56,12 @@ export default function Dashboard() {
     if (!newUrl) return;
     setLoading(true);
     try {
-      await API.createJob({ url: newUrl });
+      await API.createJob({
+        url: newUrl,
+        template_id: selectedTemplateId ? parseInt(selectedTemplateId) : undefined
+      });
       setNewUrl("");
+      setSelectedTemplateId("");
       setShowNewJob(false);
       await loadData();
     } catch (error) {
@@ -72,6 +77,22 @@ export default function Dashboard() {
       await loadData();
     } catch (error) {
       console.error("Failed to run job:", error);
+    }
+    setLoading(false);
+  }
+
+  async function deleteJob(jobId: number) {
+    if (!confirm("Are you sure you want to delete this job?")) return;
+    setLoading(true);
+    try {
+      await API.deleteJob(jobId);
+      await loadData();
+      if (selectedJob === jobId) {
+        setSelectedJob(null);
+        setRecords([]);
+      }
+    } catch (error) {
+      console.error("Failed to delete job:", error);
     }
     setLoading(false);
   }
@@ -210,12 +231,11 @@ export default function Dashboard() {
                         <p className="text-sm font-medium truncate">{job.url}</p>
                         <p className="text-xs text-gray-500">{new Date(job.created_at).toLocaleDateString()}</p>
                       </div>
-                      <span className={`px-2 py-1 text-xs rounded-full ${
-                        job.status === "completed" ? "bg-green-100 text-green-700" :
+                      <span className={`px-2 py-1 text-xs rounded-full ${job.status === "completed" ? "bg-green-100 text-green-700" :
                         job.status === "failed" ? "bg-red-100 text-red-700" :
-                        job.status === "running" ? "bg-blue-100 text-blue-700" :
-                        "bg-gray-100 text-gray-700"
-                      }`}>
+                          job.status === "running" ? "bg-blue-100 text-blue-700" :
+                            "bg-gray-100 text-gray-700"
+                        }`}>
                         {job.status}
                       </span>
                     </div>
@@ -242,26 +262,40 @@ export default function Dashboard() {
               <div className="bg-white p-6 rounded-xl shadow-sm border">
                 <h3 className="text-lg font-semibold mb-4">Create New Job</h3>
                 <div className="flex gap-4">
-                  <input
-                    type="text"
-                    value={newUrl}
-                    onChange={(e) => setNewUrl(e.target.value)}
-                    placeholder="Enter URL to scrape"
-                    className="flex-1 px-4 py-2 border rounded-lg"
-                  />
-                  <button
-                    onClick={createJob}
-                    disabled={loading || !newUrl}
-                    className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
-                  >
-                    Create
-                  </button>
-                  <button
-                    onClick={() => setShowNewJob(false)}
-                    className="px-6 py-2 border rounded-lg hover:bg-gray-50"
-                  >
-                    Cancel
-                  </button>
+                  <div className="flex flex-col gap-4 flex-1">
+                    <input
+                      type="text"
+                      value={newUrl}
+                      onChange={(e) => setNewUrl(e.target.value)}
+                      placeholder="Enter URL to scrape"
+                      className="px-4 py-2 border rounded-lg w-full"
+                    />
+                    <select
+                      value={selectedTemplateId}
+                      onChange={(e) => setSelectedTemplateId(e.target.value)}
+                      className="px-4 py-2 border rounded-lg w-full"
+                    >
+                      <option value="">Select Template (Optional)</option>
+                      {templates.map(t => (
+                        <option key={t.id} value={t.id}>{t.name} ({t.site_type})</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <button
+                      onClick={createJob}
+                      disabled={loading || !newUrl}
+                      className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 h-full"
+                    >
+                      Create
+                    </button>
+                    <button
+                      onClick={() => setShowNewJob(false)}
+                      className="px-6 py-2 border rounded-lg hover:bg-gray-50 h-full"
+                    >
+                      Cancel
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -282,12 +316,11 @@ export default function Dashboard() {
                     <tr key={job.id} className="hover:bg-gray-50">
                       <td className="px-6 py-4 truncate max-w-xs">{job.url}</td>
                       <td className="px-6 py-4">
-                        <span className={`px-2 py-1 text-xs rounded-full ${
-                          job.status === "completed" ? "bg-green-100 text-green-700" :
+                        <span className={`px-2 py-1 text-xs rounded-full ${job.status === "completed" ? "bg-green-100 text-green-700" :
                           job.status === "failed" ? "bg-red-100 text-red-700" :
-                          job.status === "running" ? "bg-blue-100 text-blue-700" :
-                          "bg-gray-100 text-gray-700"
-                        }`}>
+                            job.status === "running" ? "bg-blue-100 text-blue-700" :
+                              "bg-gray-100 text-gray-700"
+                          }`}>
                           {job.status}
                         </span>
                       </td>
@@ -311,6 +344,13 @@ export default function Dashboard() {
                           >
                             <FileText className="w-4 h-4" />
                           </button>
+                          <button
+                            onClick={() => deleteJob(job.id)}
+                            className="p-1 text-red-600 hover:bg-red-50 rounded"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -319,9 +359,33 @@ export default function Dashboard() {
               </table>
             </div>
 
+            async function downloadCsv(jobId: number) {
+    try {
+      const data = await API.exportCsv(jobId);
+            const blob = new Blob([data.csv], {type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = data.filename;
+            a.click();
+            window.URL.revokeObjectURL(url);
+    } catch (error) {
+              console.error("Failed to export CSV:", error);
+    }
+  }
+
+            // ... inside Records view ...
             {selectedJob && records.length > 0 && (
               <div className="bg-white p-6 rounded-xl shadow-sm border">
-                <h3 className="text-lg font-semibold mb-4">Records for Job #{selectedJob}</h3>
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="text-lg font-semibold">Records for Job #{selectedJob}</h3>
+                  <button
+                    onClick={() => downloadCsv(selectedJob)}
+                    className="px-4 py-2 bg-green-600 text-white rounded-lg flex items-center gap-2 hover:bg-green-700 text-sm"
+                  >
+                    <FileText className="w-4 h-4" /> Export CSV
+                  </button>
+                </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-gray-50 border-b">
