@@ -1,126 +1,72 @@
-# Implementation Guide for AI Agents
+# Implementation Guide & Architecture Reference
 
-## Current Problem
+## Current State: Phase 1 Complete ✅
 
-The web scraper platform **looks complete** but **doesn't work** because:
-1. Jobs can't be properly configured (no selector input)
-2. Jobs can't be edited/deleted
-3. Job execution doesn't actually work (no worker pipeline)
-4. No CSV export
+The core platform is functional and verified. The following critical features are now live:
+1. **Dynamic Job Management**: Create, Edit, Delete, Run, Cancel, and Restart jobs.
+2. **Template System**: Reusable selectors and scraping method configurations.
+3. **Advanced Playwright Engine**: Stealth-enabled scraping with anti-bot bypass.
+4. **Data Export**: Immediate CSV and JSON downloads.
+5. **Premium UI**: Dark Mode, accessible charts, and responsive dashboard.
 
 ---
 
-## Step-by-Step Fix Guide
+## Future Roadmap: Phase 2 & Beyond
 
-### Step 1: Fix Job Creation (Frontend + API)
+### Step 1: Decentralized Async Queueing (Next Priority) 🚧
 
-**File:** `frontend/src/app/page.tsx`
+**Current Logic:** Scraping runs in a synchronous (but non-blocking) loop inside the FastAPI process.
+**Goal:** Distribute jobs to separate Celery workers to scale throughput.
 
-Change job creation form to include:
-- Template selection dropdown
-- URL input
-- Optional custom selectors (JSON)
+**File to Create:** `backend/app/celery_app.py`
+**File to Modify:** `backend/app/api/routes.py` (change `run_job` to call `.delay()`)
 
-**File:** `backend/app/api/routes.py`
+### Step 2: Proxy Rotation Middleware
 
-Update `create_job` to accept:
-```python
-{
-    "url": "https://...",
-    "template_id": 1,  # Optional
-    "config": {  # Override template
-        "selectors": {...}
-    }
-}
+**Goal:** Integrate a provider like Bright Data or Oxylabs to bypass IP-level restrictions.
+
+**Implementation Logic:**
+- Add `proxy_url` to Template model.
+- Update `ScraperEngine.playwright_scrape` to launch browser with `--proxy-server` argument.
+
+### Step 3: Visual Selector Overlay
+
+**Goal:** Allow users to pick selectors without opening DevTools.
+
+**Concept:**
+- Use a dedicated microservice to render the target site in an iframe.
+- Inject a script to capture element paths and return them to the Template editor.
+
+---
+
+## Technical Maintenance
+
+### Updating Dependencies
+Ensure Playwright is updated regularly to match modern browser fingerprints:
+```bash
+docker exec -it webscraper-app-backend-1 playwright install chromium
 ```
 
-### Step 2: Add Edit/Delete (Frontend)
-
-**File:** `frontend/src/app/page.tsx`
-
-Add to jobs table:
-- Edit button → opens modal with form
-- Delete button → confirmation dialog
-- Status badges: pending (gray), running (blue), completed (green), failed (red)
-
-### Step 3: Wire Job Execution (Backend)
-
-**New File:** `backend/app/worker.py`
-
-```python
-from celery import Celery
-from app.scraper.engine import ScraperEngine
-
-celery_app = Celery("webscraper", broker="redis://localhost:6379")
-
-@celery_app.task
-def execute_scrape_job(job_id: int):
-    # 1. Get job from DB
-    # 2. Get template selectors
-    # 3. Run scraper
-    # 4. Save records
-    # 5. Update job status
-```
-
-**Update:** `backend/app/api/routes.py`
-
-```python
-@router.post("/jobs/{job_id}/run")
-def run_job(job_id: int):
-    # Queue the job instead of running sync
-    execute_scrape_job.delay(job_id)
-    return {"message": "Job queued"}
-```
-
-### Step 4: Add CSV Export
-
-**File:** `backend/app/api/routes.py`
-
-```python
-@router.get("/jobs/{job_id}/export")
-def export_csv(job_id: int, db: Session = Depends(get_db)):
-    records = db.query(Record).filter(Record.job_id == job_id).all()
-    # Convert to CSV
-    # Return file
+### Database Management
+To review raw data or fix dangling jobs:
+```sql
+UPDATE jobs SET status = 'failed' WHERE status = 'running'; -- Reset stuck jobs
+DELETE FROM records WHERE job_id NOT IN (SELECT id FROM jobs); -- Cleanup
 ```
 
 ---
 
-## Code Locations
+## Code Reference Summary
 
-| Feature | Files to Modify |
-|---------|-----------------|
-| Job form | `frontend/src/app/page.tsx` |
-| Edit/Delete | `frontend/src/app/page.tsx` |
-| API endpoints | `backend/app/api/routes.py` |
-| Job execution | `backend/app/worker.py` (new) |
-| Scraper | `backend/app/scraper/engine.py` |
-| CSV export | `backend/app/api/routes.py` |
-
----
-
-## Testing Checklist
-
-After implementing:
-
-- [ ] Can create job with template
-- [ ] Can edit job
-- [ ] Can delete job
-- [ ] Can run job (async)
-- [ ] Job status updates (pending → running → completed)
-- [ ] Can view records
-- [ ] Can export CSV
+| Feature         | Primary logic Location                                 |
+| --------------- | ------------------------------------------------------ |
+| UI Theme Logic  | `frontend/src/app/page.tsx` (useEffect/toggleDarkMode) |
+| Stealth Engine  | `backend/app/scraper/engine.py` (ScraperEngine class)  |
+| API Layer       | `backend/app/api/routes.py` (FastAPI Routers)          |
+| Template Export | `backend/app/api/routes.py` (export_csv/export_json)   |
+| Model Schema    | `backend/app/models/models.py` (SQLAlchemy Classes)    |
 
 ---
 
-## Dependencies to Add
-
-```txt
-# backend/requirements.txt
-celery==5.3.4
-redis==5.0.1
-```
-
----
-
-*AI Agent: Start with Step 1, verify, then proceed to Step 2, etc.*
+*Last Updated: 2026-02-13*
+*Status: V1 Core verified. Scaling prioritized for V2.*

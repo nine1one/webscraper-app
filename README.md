@@ -36,14 +36,15 @@ This platform enables users to:
 
 ## Tech Stack
 
-| Layer | Technology | Reason |
-|-------|------------|--------|
-| Frontend | Next.js 14 + Tailwind CSS + Recharts | Modern, SSR, great charting |
-| Backend | FastAPI + Python | Excellent scraping ecosystem, async |
-| Database | PostgreSQL + SQLAlchemy | Structured data, relationships |
-| Task Queue | Celery + Redis | Background scraping jobs |
-| Scraping | Playwright, Scrapy, cloudscraper | Browser automation + HTTP |
-| Infrastructure | Docker + Docker Compose | Easy deployment |
+| Layer          | Technology                          | Reason                                  |
+| -------------- | ----------------------------------- | --------------------------------------- |
+| Frontend       | Next.js 14 + Tailwind CSS + Lucide  | Modern, SSR, premium iconography        |
+| UI/UX          | Dark Mode + Framer-like transitions | High-end user experience, accessibility |
+| Backend        | FastAPI + Python                    | Excellent scraping ecosystem, async     |
+| Database       | PostgreSQL / SQLite                 | Structured data, relationships          |
+| Task Queue     | Celery + Redis                      | Background scraping jobs                |
+| Scraping       | Playwright (Stealth), cloudscraper  | Bypassing bot protection, JS rendering  |
+| Infrastructure | Docker + Docker Compose             | Easy deployment                         |
 
 ## Project Structure
 
@@ -80,14 +81,14 @@ webscraper-app/
 
 ## Types of Web Scraping Supported
 
-| Type | Description | Tools Used |
-|------|-------------|------------|
-| Static | Server-rendered HTML | requests + BeautifulSoup |
-| Dynamic | JavaScript-rendered content | Playwright |
-| API-Based | Extract from JSON endpoints | httpx |
-| DOM-Based | CSS/XPath selectors | BeautifulSoup, lxml |
-| Headless Browser | Full browser automation | Playwright, Puppeteer |
-| Distributed | Multi-machine crawling | Celery workers |
+| Type             | Description                 | Tools Used               |
+| ---------------- | --------------------------- | ------------------------ |
+| Static           | Server-rendered HTML        | requests + BeautifulSoup |
+| Dynamic          | JavaScript-rendered content | Playwright               |
+| API-Based        | Extract from JSON endpoints | httpx                    |
+| DOM-Based        | CSS/XPath selectors         | BeautifulSoup, lxml      |
+| Headless Browser | Full browser automation     | Playwright, Puppeteer    |
+| Distributed      | Multi-machine crawling      | Celery workers           |
 
 ---
 
@@ -149,194 +150,99 @@ npm run dev
 ## Features
 
 ### Dashboard
+
 - [x] Statistics overview (total jobs, completed, failed, records)
 - [x] Job status distribution pie chart
-- [x] Recent jobs list
+- [x] Recent jobs list with quick actions
+- [x] Dark Mode support (System/Manual toggle)
 
 ### Jobs Management
+
 - [x] Create new scrape job with template selection
-- [x] Run job manually
-- [x] View job records
+- [x] Run job manually (Sync/Async ready)
+- [x] View job records in optimized table
 - [x] Job status tracking (pending, running, completed, failed, cancelled)
-- [x] Edit job configuration
-- [x] Delete jobs with confirmation
-- [x] Retry failed jobs
-- [x] Cancel running jobs
-- [x] Error message display
+- [x] Edit job configuration with modal
+- [x] Delete jobs with cascaded record cleanup
+- [x] Robust Restart/Retry for Failed & Cancelled jobs
+- [x] Cancel running jobs immediately
+- [x] Detailed Error message display with UI alerts
 
 ### Templates
-- [x] Create scrape templates
-- [x] Store CSS selectors configuration
-- [x] Support for different site types
-- [ ] Pre-built template library
-- [ ] Selector testing tool
-- [ ] Template versioning
+
+- [x] Create scrape templates with JSON selectors
+- [x] Store CSS/XPath-ready selectors
+- [x] Support for different site types (generic, ecommerce, directory, etc.)
+- [x] Scraping method selection (Playwright, Cloudscraper, Requests)
+- [x] Edit and Delete template management
 
 ### Data & Export
-- [x] CSV export
-- [x] JSON export
-- [x] Data preview table
-- [ ] Field mapping
-- [ ] Pre-built template library
-- [ ] Selector testing tool
-- [ ] Template versioning
 
-### Data & Export
-- [ ] CSV export with column selection
-- [ ] JSON export
-- [ ] Data preview with search/filter
-- [ ] Field mapping
-
-### Advanced Features
-- [ ] Schedule recurring jobs (cron)
-- [ ] Proxy rotation support
-- [ ] Rate limiting
-- [ ] Browser automation (Playwright)
-- [ ] Email/notification alerts
-- [ ] Multi-user support
+- [x] Export to CSV with automatic filename generation
+- [x] Export to JSON (full record dump)
+- [x] Data preview table with high-contrast text and dark mode support
+- [ ] Field mapping and advanced filtering
 
 ---
 
 ## API Endpoints
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/analytics` | Get platform statistics |
-| GET | `/api/jobs` | List all jobs |
-| POST | `/api/jobs` | Create new job |
-| GET | `/api/jobs/{id}` | Get job details |
-| PUT | `/api/jobs/{id}` | Update job |
-| DELETE | `/api/jobs/{id}` | Delete job |
-| POST | `/api/jobs/{id}/run` | Run a job |
-| POST | `/api/jobs/{id}/cancel` | Cancel running job |
-| POST | `/api/jobs/{id}/retry` | Retry failed job |
-| GET | `/api/jobs/{id}/records` | Get job records |
-| GET | `/api/jobs/{id}/logs` | Get job execution logs |
-| GET | `/api/templates` | List templates |
-| POST | `/api/templates` | Create template |
-| GET | `/api/templates/{id}` | Get template |
-| PUT | `/api/templates/{id}` | Update template |
-| DELETE | `/api/templates/{id}` | Delete template |
-| POST | `/api/templates/test` | Test selector on URL |
-| GET | `/api/projects` | List projects |
-| POST | `/api/projects` | Create project |
+| Method | Endpoint                 | Description             |
+| ------ | ------------------------ | ----------------------- |
+| GET    | `/api/analytics`         | Get platform statistics |
+| GET    | `/api/jobs`              | List all jobs           |
+| POST   | `/api/jobs`              | Create new job          |
+| GET    | `/api/jobs/{id}`         | Get job details         |
+| PUT    | `/api/jobs/{id}`         | Update job              |
+| DELETE | `/api/jobs/{id}`         | Delete job              |
+| POST   | `/api/jobs/{id}/run`     | Run a job               |
+| POST   | `/api/jobs/{id}/cancel`  | Cancel running job      |
+| POST   | `/api/jobs/{id}/retry`   | Reset and Restart job   |
+| GET    | `/api/jobs/{id}/records` | Get job records         |
+| GET    | `/api/jobs/{id}/logs`    | Get job execution logs  |
+| GET    | `/api/templates`         | List templates          |
+| POST   | `/api/templates`         | Create template         |
+| GET    | `/api/templates/{id}`    | Get template            |
+| PUT    | `/api/templates/{id}`    | Update template         |
+| DELETE | `/api/templates/{id}`    | Delete template         |
 
 ---
 
-## Database Schema
+## Use Case: Costco Scraper
 
-```sql
--- Projects (e.g., "Lead Gen Campaign")
-projects
-  - id (PK)
-  - name
-  - description
-  - created_at
-  - updated_at
+1. Navigate to the **Templates** tab.
+2. Click **New Template** and name it "Costco Products".
+3. Set Base URL to `https://www.costco.ca`.
+4. Set Scraping Method to **Playwright**.
+5. Set Selectors (JSON):
 
--- Scrape Templates (reusable configs)
-templates
-  - id (PK)
-  - name
-  - project_id (FK)
-  - site_type (ecommerce, directory, maps, generic)
-  - base_url
-  - url_pattern
-  - selectors (JSON) -- field mappings
-  - pagination_config (JSON)
-  - proxy_config (JSON)
-  - headers (JSON)
-  - created_at
-  - updated_at
+   ```json
+   {
+     "_container": "body",
+     "name": "h1[automation-id='productName']",
+     "price": "span.value[automation-id='productPriceOutput']"
+   }
+   ```
 
--- Jobs (individual scrape runs)
-jobs
-  - id (PK)
-  - project_id (FK)
-  - template_id (FK)
-  - status (pending, queued, running, completed, failed, cancelled)
-  - url
-  - total_records
-  - error_message
-  - config (JSON) -- override template settings
-  - started_at
-  - completed_at
-  - created_at
-
--- Extracted Records
-records
-  - id (PK)
-  - job_id (FK)
-  - data (JSON)
-  - created_at
-
--- Job Logs
-job_logs
-  - id (PK)
-  - job_id (FK)
-  - level (info, warning, error)
-  - message
-  - created_at
-
--- Scheduled Jobs
-schedules
-  - id (PK)
-  - template_id (FK)
-  - cron_expression
-  - enabled
-  - last_run
-  - next_run
-```
+6. Save and create a **Job** using this template with a specific product URL.
 
 ---
 
-## Usage Guide
+## Technical Details
 
-### Creating Your First Scrape Job
-
-1. Navigate to the **Templates** tab
-2. Click **New Template** and configure:
-   - Template Name (e.g., "Costco Products")
-   - Base URL (e.g., "https://costco.ca")
-   - Site Type (e.g., "ecommerce")
-   - Selectors (JSON format):
-     ```json
-     {
-       "_container": ".product-item",
-       "name": ".product-title",
-       "price": "[automation-id='productPriceOutput']",
-       "description": ".product-description"
-     }
-     ```
-3. Save the template
-4. Go to **Jobs** tab and click **New Job**
-5. Enter the target URL and select template
-6. Click **Run** to execute
-
-### CSS Selector Guide
-
-- Element: `.classname` or `#idname` or `tagname`
-- Attribute: `[attribute='value']`
-- Child: `parent > child`
-- Text content: Use `regex:` prefix for regex extraction
-
-Example selectors:
-```css
-.product-name     # Elements with class 'product-name'
-#price            # Element with id 'price'
-[automation-id]   # Elements with attribute
-.product > .title # Title inside product element
-```
+### Stealth Scraping (Playwright)
+The platform includes an advanced implementation for bypasssing anti-bot measures:
+- **Realistic Fingerprinting**: Randomized viewports and modern Chrome User-Agents.
+- **Session Warm-up**: Automatically visits the base domain to establish cookies before navigating to deep links.
+- **Smart Delays**: Waits for `domcontentloaded` with configurable settlement delays to avoid detection and hanging.
 
 ---
 
 ## Known Limitations
 
-- Some sites use advanced bot protection (Cloudflare, Akamai) that may block requests
-- JavaScript-rendered content requires Playwright integration
-- Rate limiting may be necessary for aggressive scraping
-- Always respect website terms of service and robots.txt
-- Current implementation lacks: job lifecycle management, selector testing, export features
+- **IP-Level Blocks**: High-security sites (Akamai, Cloudflare) may require residential proxies for consistent bypass.
+- **Headless Detection**: While stealthy, some WAFs can still detect headless browsers in certain server environments.
+- **Concurrency**: Large batch jobs should be monitored for CPU/Memory spikes in containerized environments.
 
 ---
 

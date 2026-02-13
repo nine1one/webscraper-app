@@ -3,85 +3,52 @@
 ## What This Project Is
 
 A **full-stack web scraping platform** for lead generation. Users can:
-1. Create scrape templates with CSS selectors
-2. Run jobs to extract data from any website
-3. Export data to CSV/JSON for leads
+1. Create scrape templates with CSS/XPath selectors.
+2. Run jobs to extract data from any website using multiple engines (Playwright, Cloudscraper).
+3. Export data to CSV/JSON for leads.
+4. Manage job lifecycles (Retry, Cancel, Delete).
 
 ## Current State
 
-### Working
-- Backend API (FastAPI) with basic CRUD
-- Frontend (Next.js) with dashboard, jobs, templates tabs
-- Database models (SQLAlchemy)
-- Basic scraping engine (cloudscraper + BeautifulSoup)
-- Docker setup
+### Working ✅
+- **Backend API (FastAPI)**: Full CRUD for Jobs and Templates.
+- **Frontend (Next.js)**: Premium Dashboard with Dark Mode, Job management, and Template editor.
+- **Database (SQLAlchemy)**: SQLite/Postgres persistence with cascaded deletions.
+- **Scraping Engine**: Advanced Playwright Stealth integration with anti-bot bypass.
+- **Exporting**: CSV and JSON export functionality.
+- **Job Lifecycle**: Restart/Retry, Cancel, and Edit all fully functional.
 
-### NOT Working
-- Job execution pipeline (job → worker → scraper → DB)
-- Edit/delete jobs
-- CSV export
-- Selector testing
-- Proper job configuration
+### In Progress 🚧
+- **Celery + Redis**: Transitioning sync job runs to a dedicated background worker queue.
+- **Proxy Rotation**: Native support for residential proxy providers.
+- **Detailed Logs**: Persistent history of scraper iteration logs.
 
-### Missing Critical Pieces
-1. **Celery + Redis** - Async job execution
-2. **Worker service** - Consumes jobs, runs scraper, stores results
-3. **Job lifecycle** - Edit, delete, retry, cancel
-4. **Export** - CSV/JSON download
+### Missing Critical Pieces ❌
+1. **Multi-User Auth**: JWT-based login and project isolation.
+2. **Visual Selector Tool**: Browser-based point-and-click selector helper.
 
 ---
 
 ## Key Files
 
-| File | Purpose |
-|------|---------|
-| `backend/app/main.py` | FastAPI app entry |
-| `backend/app/api/routes.py` | API endpoints |
-| `backend/app/models/models.py` | DB tables |
-| `backend/app/scraper/engine.py` | Scraping logic |
-| `frontend/src/app/page.tsx` | Dashboard UI |
-| `frontend/src/lib/api.ts` | API client |
-
----
-
-## Database Schema
-
-```
-projects → templates → jobs → records
-                    ↓
-                 job_logs
-```
-
-- **projects**: Campaign/organization
-- **templates**: Reusable scrape configs (selectors, site_type)
-- **jobs**: Individual scrape runs (status: pending/running/completed/failed)
-- **records**: Extracted data (JSON)
-- **job_logs**: Execution logs
-
----
-
-## API Flow (What Should Happen)
-
-```
-1. POST /api/jobs          # Create job
-2. POST /api/jobs/{id}/run # Queue job for execution
-3. Worker picks up job     # Celery task
-4. Scraper executes        # Uses template selectors
-5. Records saved to DB     # Data stored
-6. Job status updated      # completed/failed
-7. GET /api/jobs/{id}/records # Fetch results
-8. Export CSV              # Download
-```
+| File                            | Purpose                           |
+| ------------------------------- | --------------------------------- |
+| `backend/app/main.py`           | FastAPI app entry                 |
+| `backend/app/api/routes.py`     | API endpoints & logic             |
+| `backend/app/models/models.py`  | DB tables (Job, Template, Record) |
+| `backend/app/scraper/engine.py` | Core Playwright Stealth logic     |
+| `frontend/src/app/page.tsx`     | Main Dashboard UI & State         |
+| `frontend/src/lib/api.ts`       | Type-safe API client              |
 
 ---
 
 ## Tech Stack
 
-- **Frontend**: Next.js 14, Tailwind, Recharts
-- **Backend**: FastAPI, Python 3.11
-- **DB**: SQLite (dev) / PostgreSQL (prod)
-- **Scraping**: cloudscraper, BeautifulSoup, Playwright (future)
-- **Queue**: Celery + Redis (needed)
+- **Frontend**: Next.js 14, Tailwind (Premium UI), Lucide Icons, Framer Motion.
+- **Backend**: FastAPI, Python 3.11+.
+- **DB**: SQLite (local) / PostgreSQL (prod).
+- **Scraping**: **Playwright Stealth**, cloudscraper, BeautifulSoup.
+- **Queue**: Celery + Redis (Ready for configuration).
 
 ---
 
@@ -90,12 +57,15 @@ projects → templates → jobs → records
 ```bash
 cd webscraper-app
 
-# Backend
+# Docker (Recommended)
+docker-compose up --build
+
+# Backend Manual
 cd backend
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 
-# Frontend (new terminal)
+# Frontend Manual
 cd frontend
 npm install
 npm run dev
@@ -103,50 +73,16 @@ npm run dev
 
 ---
 
-## What Needs to Be Built
+## Implementation Status
 
-### Priority 1 (Must Fix)
-1. Add Celery + Redis for async jobs
-2. Create worker that runs scraper
-3. Wire job execution: API → Queue → Worker → DB
-4. Add edit/delete/retry for jobs
-5. Add CSV export
-
-### Priority 2 (Should Have)
-- Selector testing tool
-- Pre-built templates
-- Job logs viewer
-- Scheduler (cron)
-
-### Priority 3 (Nice to Have)
-- Playwright for JS sites
-- Proxy rotation
-- Multi-user support
+- [x] Job CRUD (Create, Read, Update, Delete)
+- [x] Job Control (Run, Cancel, Restart/Retry)
+- [x] Template Management (Site types, Selectors, Methods)
+- [x] Stealth Scraper (Playwright Bypass)
+- [x] Data Export (CSV/JSON)
+- [x] Premium UI (Dark Mode, Accessibility)
 
 ---
 
-## Common Issues & Solutions
-
-| Issue | Solution |
-|-------|----------|
-| Jobs fail silently | Add job_logs table, show errors in UI |
-| Can't configure selectors | Add template selector form in frontend |
-| Can't export | Add CSV export endpoint |
-| Site blocks requests | Add cloudscraper/Playwright, then proxies |
-
----
-
-## For AI Agents
-
-When working on this project:
-
-1. **Start with the API** - Check `backend/app/api/routes.py`
-2. **Understand the data flow** - See "API Flow" above
-3. **The main gap** is job execution - no worker/queue connected
-4. **Frontend needs work** - Jobs tab lacks edit/delete/export
-5. **Database is ready** - Models exist, just need to use them
-
----
-
-*Last Updated: 2026-02-12*
-*Maintainer: Human user*
+*Last Updated: 2026-02-13*
+*Maintainer: Antigravity AI Assistant*
