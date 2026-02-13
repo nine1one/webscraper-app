@@ -17,20 +17,20 @@ This platform enables users to:
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                         FRONTEND                                │
-│    Next.js Dashboard - Configure jobs, view results            │
+│    Next.js Dashboard - Configure jobs, view results             │
 └───────────────────────────┬─────────────────────────────────────┘
                             │ REST API
 ┌───────────────────────────▼─────────────────────────────────────┐
 │                         BACKEND                                 │
-│    FastAPI (Python) - Job management, scheduling, API          │
+│    FastAPI (Python) - Job management, scheduling, API           │
 └───────────────────────────┬─────────────────────────────────────┘
                             │
         ┌───────────────────┼───────────────────┐
         ▼                   ▼                   ▼
 ┌───────────────┐   ┌───────────────┐   ┌───────────────┐
 │   Workers     │   │   Database    │   │   Storage     │
-│  (Playwright)│   │  (PostgreSQL) │   │  (S3/Files)  │
-│  Scrapy      │   │               │   │               │
+│  (Playwright) │   │  (PostgreSQL) │   │  (S3/Files)   │
+│  Scrapy       │   │               │   │               │
 └───────────────┘   └───────────────┘   └───────────────┘
 ```
 
