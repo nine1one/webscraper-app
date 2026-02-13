@@ -14,14 +14,16 @@ export interface Template {
   base_url: string;
   selectors: Record<string, string>;
   site_type: string;
+  scraping_method: string;
   project_id?: number;
   created_at: string;
 }
 
 export interface ScrapeJob {
   id: number;
+  name?: string;
   url: string;
-  status: 'pending' | 'running' | 'completed' | 'failed';
+  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
   template_id?: number;
   project_id?: number;
   total_records: number;

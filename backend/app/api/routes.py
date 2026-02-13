@@ -77,6 +77,7 @@ def delete_template(template_id: int, db: Session = Depends(get_db)):
 @router.post("/jobs", response_model=schemas.ScrapeJobResponse)
 def create_job(job: schemas.ScrapeJobCreate, db: Session = Depends(get_db)):
     db_job = models.ScrapeJob(
+        name=job.name,
         url=job.url,
         template_id=job.template_id,
         project_id=job.project_id,
@@ -114,25 +115,28 @@ def run_job(job_id: int, db: Session = Depends(get_db)):
     
     job.status = models.JobStatus.RUNNING
     job.started_at = datetime.utcnow()
+    job.error_message = None
     db.commit()
     
     try:
         template = None
         selectors = {}
+        scraping_method = "cloudscraper"
         
         if job.template_id:
             template = db.query(models.Template).filter(models.Template.id == job.template_id).first()
             if template:
-                selectors = template.selectors
+                if template.selectors:
+                    selectors = dict(template.selectors)
+                scraping_method = template.scraping_method or "cloudscraper"
         
         if not selectors:
             selectors = {
                 "_container": "body",
-                "title": "title",
-                "price": "[automation-id='productPriceOutput']",
+                "content": "body",
             }
         
-        scraper = ScraperEngine()
+        scraper = ScraperEngine(method=scraping_method)
         results = scraper.scrape(job.url, selectors)
         
         for data in results:
@@ -147,11 +151,33 @@ def run_job(job_id: int, db: Session = Depends(get_db)):
         return {"message": "Job completed", "records": len(results)}
     
     except Exception as e:
+        error_msg = str(e)
         job.status = models.JobStatus.FAILED
-        job.error_message = str(e)
+        job.error_message = error_msg
         job.completed_at = datetime.utcnow()
         db.commit()
-        raise HTTPException(status_code=500, detail=str(e))
+        
+        return {"message": "Job failed", "error": error_msg, "records": 0}
+
+
+@router.put("/jobs/{job_id}", response_model=schemas.ScrapeJobResponse)
+def update_job(job_id: int, job_update: schemas.ScrapeJobUpdate, db: Session = Depends(get_db)):
+    job = db.query(models.ScrapeJob).filter(models.ScrapeJob.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    if job_update.url is not None:
+        job.url = job_update.url
+    if job_update.name is not None:
+        job.name = job_update.name
+    if job_update.template_id is not None:
+        job.template_id = job_update.template_id
+    if job_update.project_id is not None:
+        job.project_id = job_update.project_id
+    
+    db.commit()
+    db.refresh(job)
+    return job
 
 
 @router.delete("/jobs/{job_id}")
@@ -162,6 +188,74 @@ def delete_job(job_id: int, db: Session = Depends(get_db)):
     db.delete(job)
     db.commit()
     return {"message": "Job deleted"}
+
+
+@router.post("/jobs/{job_id}/retry")
+def retry_job(job_id: int, db: Session = Depends(get_db)):
+    job = db.query(models.ScrapeJob).filter(models.ScrapeJob.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    job.status = models.JobStatus.PENDING
+    job.error_message = None
+    job.total_records = 0
+    job.started_at = None
+    job.completed_at = None
+    db.commit()
+    
+    return {"message": "Job reset for retry", "status": job.status.value}
+
+
+@router.post("/jobs/{job_id}/cancel")
+def cancel_job(job_id: int, db: Session = Depends(get_db)):
+    job = db.query(models.ScrapeJob).filter(models.ScrapeJob.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    if job.status not in [models.JobStatus.PENDING, models.JobStatus.RUNNING]:
+        raise HTTPException(status_code=400, detail=f"Cannot cancel job with status: {job.status.value}")
+    
+    job.status = models.JobStatus.CANCELLED
+    job.completed_at = datetime.utcnow()
+    db.commit()
+    
+    return {"message": "Job cancelled", "status": job.status.value}
+
+
+@router.get("/jobs/{job_id}/export/csv")
+def export_job_csv(job_id: int, db: Session = Depends(get_db)):
+    job = db.query(models.ScrapeJob).filter(models.ScrapeJob.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    records = db.query(models.Record).filter(models.Record.job_id == job_id).all()
+    
+    if not records:
+        raise HTTPException(status_code=404, detail="No records found for this job")
+    
+    import csv
+    import io
+    
+    output = io.StringIO()
+    fieldnames = list(records[0].data.keys())
+    writer = csv.DictWriter(output, fieldnames=fieldnames)
+    writer.writeheader()
+    
+    for record in records:
+        writer.writerow(record.data)
+    
+    return {"csv": output.getvalue(), "filename": f"job_{job_id}_export.csv"}
+
+
+@router.get("/jobs/{job_id}/export/json")
+def export_job_json(job_id: int, db: Session = Depends(get_db)):
+    job = db.query(models.ScrapeJob).filter(models.ScrapeJob.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    records = db.query(models.Record).filter(models.Record.job_id == job_id).all()
+    
+    return {"records": [r.data for r in records], "count": len(records)}
 
 
 @router.get("/analytics")

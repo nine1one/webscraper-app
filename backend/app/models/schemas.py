@@ -9,6 +9,7 @@ class JobStatusEnum(str, Enum):
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
+    CANCELLED = "cancelled"
 
 
 class ProjectBase(BaseModel):
@@ -38,6 +39,7 @@ class TemplateBase(BaseModel):
     selectors: Dict[str, str]
     site_type: str = "generic"
     url_pattern: Optional[str] = None
+    scraping_method: str = "cloudscraper"
 
 
 class TemplateCreate(TemplateBase):
@@ -68,9 +70,17 @@ class RecordResponse(RecordBase):
 
 class ScrapeJobBase(BaseModel):
     url: str
+    name: Optional[str] = None
 
 
 class ScrapeJobCreate(ScrapeJobBase):
+    template_id: Optional[int] = None
+    project_id: Optional[int] = None
+
+
+class ScrapeJobUpdate(BaseModel):
+    url: Optional[str] = None
+    name: Optional[str] = None
     template_id: Optional[int] = None
     project_id: Optional[int] = None
 

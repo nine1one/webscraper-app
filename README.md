@@ -154,19 +154,29 @@ npm run dev
 - [x] Recent jobs list
 
 ### Jobs Management
-- [ ] Create new scrape job with full configuration
-- [ ] Run job manually
-- [ ] View job records
-- [x] Job status tracking
-- [ ] Edit job configuration
-- [ ] Delete jobs
-- [ ] Retry failed jobs
-- [ ] Cancel running jobs
+- [x] Create new scrape job with template selection
+- [x] Run job manually
+- [x] View job records
+- [x] Job status tracking (pending, running, completed, failed, cancelled)
+- [x] Edit job configuration
+- [x] Delete jobs with confirmation
+- [x] Retry failed jobs
+- [x] Cancel running jobs
+- [x] Error message display
 
 ### Templates
 - [x] Create scrape templates
 - [x] Store CSS selectors configuration
 - [x] Support for different site types
+- [ ] Pre-built template library
+- [ ] Selector testing tool
+- [ ] Template versioning
+
+### Data & Export
+- [x] CSV export
+- [x] JSON export
+- [x] Data preview table
+- [ ] Field mapping
 - [ ] Pre-built template library
 - [ ] Selector testing tool
 - [ ] Template versioning

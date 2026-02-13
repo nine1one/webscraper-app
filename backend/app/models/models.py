@@ -13,6 +13,7 @@ class JobStatus(str, enum.Enum):
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
+    CANCELLED = "cancelled"
 
 
 class Project(Base):
@@ -38,6 +39,7 @@ class Template(Base):
     base_url = Column(String(500), nullable=False)
     selectors = Column(JSON, nullable=False, default=dict)
     site_type = Column(String(50), default="generic")
+    scraping_method = Column(String(20), default="cloudscraper")
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -52,6 +54,7 @@ class ScrapeJob(Base):
     project_id = Column(Integer, ForeignKey("projects.id"), nullable=True)
     template_id = Column(Integer, ForeignKey("templates.id"), nullable=True)
     status = Column(SQLEnum(JobStatus), default=JobStatus.PENDING)
+    name = Column(String(255), nullable=True)
     url = Column(String(500), nullable=False)
     total_records = Column(Integer, default=0)
     error_message = Column(Text, nullable=True)
